@@ -1,0 +1,12 @@
+node_modules/
+snapstate.json
+artifacts/
+probe/
+streak.png
+*.log
+.env
+.env.*
+tmp-*
+*.zip
+.DS_Store
+Thumbs.db

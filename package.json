@@ -1,0 +1,21 @@
+{
+  "name": "snap-streak-keeper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Keeps Snapchat streaks alive by sending one snap a day to a Shortcut, designed to run on a free Kaggle scheduled notebook.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "auth": "node scripts/save-auth.mjs",
+    "image": "node scripts/make-image.mjs",
+    "send": "node scripts/send.mjs",
+    "inspect": "node scripts/send.mjs --inspect",
+    "dry-run": "node scripts/send.mjs --dry-run",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.0"
+  }
+}

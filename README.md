@@ -1,0 +1,119 @@
+# AutoSnapSender
+
+Sends one **photo snap** per day to a Snapchat **Shortcut** (your streak group) using Playwright + Snapchat Web. Built to run unattended on a free **Kaggle scheduled notebook**.
+
+> ⚠️ **Disclaimer:** Automating Snapchat violates Snapchat's Terms of Service. This can lock/ban your account. Use at your own risk, keep volume low (1 snap/day), and only for your own account.
+
+## What it does
+
+- Opens `web.snapchat.com` in a real Chromium browser (headful; headless is blocked by Snapchat).
+- Uses a saved logged-in session (`snapstate.json`).
+- Opens the camera (virtual/fake camera), takes a normal photo snap, selects your Shortcut (e.g. `🔥`), and clicks Send.
+- Refreshes the saved session after each run.
+- `--dry-run` goes all the way to the Send screen but does **not** click Send.
+
+## Project layout
+
+```text
+.
+├── scripts/
+│   ├── save-auth.mjs     # one-time login (saves session)
+│   ├── send.mjs          # sends the snap (supports --dry-run)
+│   └── make-image.mjs    # generates streak.png
+├── src/
+│   ├── selectors.mjs     # Snapchat UI selector candidates (tune here)
+│   ├── util.mjs          # helpers
+│   └── png.mjs           # tiny PNG generator
+├── kaggle/
+│   └── snap-streak-keeper.ipynb  # Kaggle scheduled notebook
+├── test/
+│   └── png.test.mjs
+├── package.json
+└── README.md
+```
+
+## Requirements
+
+- Node.js 18+ (tested on Node 24)
+- A Snapchat account with a **Shortcut** containing your streak friends
+- Windows/Mac/Linux for the one-time login; Kaggle for scheduled runs
+
+## Setup (local)
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+### 1) Log in once (creates `snapstate.json`)
+
+```bash
+npm run auth
+```
+
+A Chromium window opens. Log in (complete 2FA if asked). When you can see your chats, go back to the terminal and press Enter. The script saves `snapstate.json` (includes IndexedDB session) and verifies it persists.
+
+`snapstate.json` is a full account session — **keep it private, never commit it**.
+
+### 2) Dry run (safe, does NOT send)
+
+```bash
+npm run dry-run
+```
+
+Expected: it reaches the Send screen and logs `DRY RUN: ... not clicking Send.` It saves a screenshot/JSON to `artifacts/`.
+
+### 3) Real send (sends one snap)
+
+```bash
+npm run send
+```
+
+Expected: `Send clicked.` then `done — session refreshed at snapstate.json`.
+
+## Kaggle (daily schedule)
+
+1. Zip the project contents (root must contain `package.json`, `scripts/`, `src/`, `streak.png`, `snapstate.json`). Do **not** include `node_modules`.
+2. Upload as a **Private** Kaggle dataset (e.g. `snap-streak-keeper-data`).
+3. Open `kaggle/snap-streak-keeper.ipynb` on Kaggle.
+4. Add the dataset as notebook input.
+5. Set `SRC` in cell 1 to the actual mounted path, e.g.:
+
+```python
+SRC = pathlib.Path('/kaggle/input/datasets/<your-username>/snap-streak-keeper-data')
+```
+
+6. Settings: **Internet = On** (Kaggle account must be phone-verified).
+7. Run all manually once. Confirm logs show `Send clicked.` and `session persisted`.
+8. Schedule: **Daily**.
+
+The notebook installs deps + Playwright Chromium, runs under `xvfb-run` (virtual display), and copies the refreshed session back to `/kaggle/working`.
+
+## Configuration (env vars)
+
+| Var | Default | Meaning |
+|---|---|---|
+| `STATE_PATH` | `snapstate.json` | Session file path |
+| `SHORTCUT` | `🔥` | Shortcut emoji/name to select |
+| `RECIPIENTS` | *(empty)* | Comma-separated names (overrides shortcut) |
+| `HEADLESS` | *(unset)* | Set `1` to run headless (needs Xvfb/display; Snapchat may block) |
+| `DRY_RUN` | *(unset)* | Set `1` to stop before Send |
+| `ARTIFACTS` | `artifacts` | Failure/debug dump directory |
+
+## Troubleshooting
+
+- **Not logged in / session expired:** run `npm run auth` locally, then re-upload the new `snapstate.json` to the Kaggle dataset.
+- **Selector failure / UI changed:** check `artifacts/fail-*.png` and `fail-*.json`, then update `src/selectors.mjs`.
+- **Kaggle path error:** run `print(os.listdir('/kaggle/input'))` / `rglob` to find the real dataset mount path.
+- **`SystemExit: 0` in Kaggle:** success (exit code 0). Harmless.
+
+## Notes / limitations
+
+- Snapchat Web UI and auth can change without notice.
+- Datacenter IPs (Kaggle) may trigger CAPTCHA or session invalidation.
+- The script uses Chromium's fake camera stream (virtual camera) — no real webcam needed.
+- Keep to 1 snap/day to reduce risk.
+
+## License
+
+MIT. Use responsibly.
