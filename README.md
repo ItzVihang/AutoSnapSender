@@ -114,6 +114,29 @@ The notebook installs deps + Playwright Chromium, runs under `xvfb-run` (virtual
 - The script uses Chromium's fake camera stream (virtual camera) — no real webcam needed.
 - Keep to 1 snap/day to reduce risk.
 
+## Prompt for AI coding agents (vibe coders)
+
+Copy-paste this into your agent (Cursor/Copilot/Claude/Codex/etc.) after cloning the repo:
+
+```text
+Set up this repo (AutoSnapSender) on my machine safely.
+
+Rules:
+- NEVER read, print, commit, or share `snapstate.json` (it is a secret Snapchat session).
+- Do not run `npm run send` unless I explicitly confirm.
+- Use PowerShell-safe commands on Windows (`;` not `&&`).
+
+Do this:
+1. Confirm Node 18+ is installed.
+2. Run `npm install` and `npx playwright install chromium`.
+3. Explain how to create a session: I must run `npm run auth` myself, log into Snapchat in the opened browser, then press Enter to save `snapstate.json`.
+4. After I confirm `snapstate.json` exists, run `npm run dry-run` (safe: does NOT click Send). Verify it reaches the Send screen.
+5. If dry-run fails, inspect `artifacts/fail-*.png|json` and propose a minimal selector fix in `src/selectors.mjs` (no secrets).
+6. For Kaggle scheduling: show me how to zip/upload as a PRIVATE dataset and set `SRC` to my dataset mount path, then run manually once before scheduling.
+
+Repo context: Playwright + Snapchat Web; sends 1 photo snap/day to shortcut 🔥 (configurable via SHORTCUT/RECIPIENTS env vars). `npm run send` is the real send.
+```
+
 ## License
 
 MIT. Use responsibly.
