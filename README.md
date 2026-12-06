@@ -29,6 +29,22 @@ A lightweight Playwright bot that sends **one normal photo snap per day** to you
 - 🔄 Refreshes the saved session after each run
 - 🧪 `--dry-run` goes all the way to the Send screen but **does not** click Send
 
+### ⚙️ How it works
+
+```text
+Kaggle Schedule (daily)
+        │
+        ▼
+  Playwright + Chromium
+        │
+        ├─ load saved session (snapstate.json)
+        ├─ open Snapchat Web camera
+        ├─ capture photo (virtual camera)
+        ├─ select shortcut 🔥
+        ├─ send snap
+        └─ save refreshed session
+```
+
 ---
 
 ## 🗂️ Project Layout
@@ -147,6 +163,18 @@ The notebook installs deps + Playwright Chromium, runs under `xvfb-run` (virtual
 - Datacenter IPs (Kaggle) may trigger CAPTCHA or session invalidation.
 - Uses Chromium's fake camera stream (virtual camera) — no real webcam needed.
 - Keep to **1 snap/day** to reduce risk.
+
+---
+
+## 🤝 Contributing / Community
+
+Snapchat UI changes can break selectors anytime — contributions are welcome!
+
+- 🐞 Found a break? Open an issue with `artifacts/fail-*.png|json` (redact private info).
+- 🛠️ Fixed a selector? PRs to `src/selectors.mjs` are appreciated.
+- 📖 See [CONTRIBUTING.md](./CONTRIBUTING.md).
+
+> ⭐ If this project helped you, consider giving it a star — it helps more people find it.
 
 ---
 
