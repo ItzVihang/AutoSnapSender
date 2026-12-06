@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { chromium } from 'playwright';
 import { selectors as S } from '../src/selectors.mjs';
 import { clickFirst, firstVisible, dumpUi, log, sleep } from '../src/util.mjs';
@@ -11,11 +12,11 @@ import { clickFirst, firstVisible, dumpUi, log, sleep } from '../src/util.mjs';
  *   node scripts/send.mjs --inspect   # pause so you can tune selectors
  *
  * Env:
- *   STATE_PATH   session file            (default: snapstate.json)
- *   SHORTCUT     shortcut emoji          (default: 🔥)
- *   RECIPIENTS   comma list of names     (optional; overrides the shortcut)
+ *   PROFILE_DIR  persistent browser profile folder (default: snap-profile)
+ *   SHORTCUT     shortcut emoji                    (default: 🔥)
+ *   RECIPIENTS   comma list of names               (optional; overrides the shortcut)
  *   HEADLESS=1   run headless (needs a display or xvfb)
- *   ARTIFACTS    failure dump directory  (default: artifacts)
+ *   ARTIFACTS    failure dump directory            (default: artifacts)
  */
 
 const argv = process.argv.slice(2);
@@ -25,7 +26,7 @@ const HEADLESS = hasFlag('headless') || process.env.HEADLESS === '1';
 const INSPECT = hasFlag('inspect');
 const DRY_RUN = hasFlag('dry-run') || process.env.DRY_RUN === '1';
 
-const STATE = process.env.STATE_PATH || 'snapstate.json';
+const PROFILE = process.env.PROFILE_DIR || 'snap-profile';
 const SHORTCUT = process.env.SHORTCUT || '🔥';
 const RECIPIENTS = (process.env.RECIPIENTS || '')
   .split(',')
@@ -39,7 +40,7 @@ function assert(condition, message) {
 }
 
 /** The big ghost/camera button. Anchored to its tooltip, with class/geometry fallback. */
-async function cameraButton(timeout = 15000) {
+async function cameraButton(page, timeout = 15000) {
   const found = await firstVisible(page, S.cameraNav, Math.max(1000, timeout / 3));
   if (found) return found;
   // Fallback: the big round camera button near the left/middle of the home screen.
@@ -58,7 +59,7 @@ async function cameraButton(timeout = 15000) {
 }
 
 /** Click the shutter. Tries structural anchors, then a geometry fallback. */
-async function clickShutter() {
+async function clickShutter(page) {
   const shutter = await firstVisible(page, S.shutter, 1500);
   if (shutter) {
     await shutter.click({ force: true });
@@ -88,7 +89,7 @@ async function clickShutter() {
 }
 
 /** True once the large centre-pane webcam preview has decoded frames. */
-async function cameraPreviewReady() {
+async function cameraPreviewReady(page) {
   return page
     .evaluate(() =>
       Array.from(document.querySelectorAll('video')).some((video) => {
@@ -106,17 +107,17 @@ async function cameraPreviewReady() {
 }
 
 /** Wait until the camera preview is decoding, or give up after `timeout` ms. */
-async function waitForCameraPreview(timeout = 20000) {
+async function waitForCameraPreview(page, timeout = 20000) {
   const deadline = Date.now() + timeout;
   while (Date.now() < deadline) {
-    if (await cameraPreviewReady()) return true;
+    if (await cameraPreviewReady(page)) return true;
     await sleep(1000);
   }
   return false;
 }
 
 /** Best-effort dismissal of blocking popups/modals (notifications, promos, etc.). */
-async function dismissPopups() {
+async function dismissPopups(page) {
   const labels = [
     'Not now',
     'No thanks',
@@ -142,8 +143,10 @@ async function dismissPopups() {
   }
 }
 
-const browser = await chromium.launch({
+const context = await chromium.launchPersistentContext(path.resolve(PROFILE), {
   headless: HEADLESS,
+  viewport: VIEWPORT,
+  permissions: ['camera', 'microphone'],
   args: [
     '--no-sandbox',
     '--disable-dev-shm-usage',
@@ -153,12 +156,8 @@ const browser = await chromium.launch({
     '--disable-popup-blocking',
   ],
 });
-const context = await browser.newContext({
-  storageState: fs.existsSync(STATE) ? STATE : undefined,
-  viewport: VIEWPORT,
-  permissions: ['camera', 'microphone'],
-});
-const page = await context.newPage();
+
+const page = context.pages()[0] || (await context.newPage());
 page.setDefaultTimeout(15000);
 
 // Close stray popups/tabs that Snapchat or the browser may open.
@@ -190,13 +189,13 @@ try {
   await step('open Snapchat Web', async () => {
     await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
     await sleep(5000);
-    await dismissPopups();
+    await dismissPopups(page);
   });
 
   const loggedOut = await firstVisible(page, S.loginField, 3000);
   assert(
     !loggedOut,
-    `Not logged in (session missing or expired). Run "npm run auth" and re-upload ${STATE}.`,
+    `Not logged in (profile missing or expired). Run "npm run auth" and re-upload ${PROFILE}.`,
   );
 
   if (INSPECT) {
@@ -206,9 +205,9 @@ try {
 
   await step('open camera', async () => {
     await page.bringToFront();
-    await dismissPopups();
+    await dismissPopups(page);
     // Sometimes the camera view is already active (no "Click the Camera" button shown).
-    if (await cameraPreviewReady()) {
+    if (await cameraPreviewReady(page)) {
       log('  camera preview already active');
       return;
     }
@@ -219,30 +218,31 @@ try {
     }
 
     // The web app can show a loading spinner for a while; wait for the camera control.
-    const camera = await cameraButton(30000);
+    const camera = await cameraButton(page, 30000);
     const cameraExists = await camera.count().catch(() => 1);
     if (cameraExists > 0) {
       await camera.click({ timeout: 15000, force: true }).catch(() => {});
     } else {
       log('  no camera button found — assuming camera view is already open');
     }
-    await dismissPopups();
-    const ready = await waitForCameraPreview(25000);
+    await dismissPopups(page);
+    const ready = await waitForCameraPreview(page, 25000);
     if (!ready) log('  camera preview still loading after 25s — will retry on shutter');
   });
 
   await step('take snap', async () => {
-    if (!(await cameraPreviewReady())) {
+    if (!(await cameraPreviewReady(page))) {
       log('  preview not ready — reopening the camera once');
-      await cameraButton().click();
-      await waitForCameraPreview(15000);
+      const camera = await cameraButton(page);
+      await camera.click().catch(() => {});
+      await waitForCameraPreview(page, 15000);
     }
-    await clickShutter();
+    await clickShutter(page);
     await sleep(4000);
     let sendTo = await firstVisible(page, S.sendTo, 8000);
     if (!sendTo) {
       log('  "Send To" not shown yet — retrying the shutter once');
-      await clickShutter();
+      await clickShutter(page);
       await sleep(4000);
       sendTo = await firstVisible(page, S.sendTo, 12000);
     }
@@ -313,7 +313,7 @@ try {
     }
 
     if (selectClicked) {
-      log('   clicked Select (shortcut members)');
+      log('  clicked Select (shortcut members)');
       await sleep(1500);
     } else {
       const armed = await firstVisible(page, S.send, 2000);
@@ -334,7 +334,7 @@ try {
     // Use DOM click to avoid Playwright "visible" false-negatives on this UI.
     const clicked = await page.evaluate(() => {
       const buttons = Array.from(document.querySelectorAll('button'));
-      const send = buttons.find((b) => (b.innerText || '').trim() === 'Send' && b.type !== 'button' ? true : (b.innerText || '').trim() === 'Send');
+      const send = buttons.find((b) => (b.innerText || '').trim() === 'Send');
       if (!send) return false;
       send.click();
       return true;
@@ -344,8 +344,7 @@ try {
     log('Send clicked.');
   });
 
-  await context.storageState({ path: STATE, indexedDB: true });
-  log(`done — session refreshed at ${STATE}`);
+  log(`done — session persisted in browser profile (${PROFILE})`);
 } finally {
-  await browser.close();
+  await context.close();
 }

@@ -1,17 +1,17 @@
-# Contributing
+﻿# Contributing
 
-Thanks for helping improve this project! 🙌
+Thanks for helping improve this project! ðŸ™Œ
 
 The most common breakage is **Snapchat Web UI/layout changes** (selectors stop matching).
 
-## 🛠️ What to contribute
+## ðŸ› ï¸ What to contribute
 
 - Selector fixes in `src/selectors.mjs`
 - Flow fixes in `scripts/send.mjs` (only when UI behavior changes)
 - README/Kaggle setup improvements
 - Bug reports with logs/screenshots
 
-## 🐞 Reporting a selector/UI issue
+## ðŸž Reporting a selector/UI issue
 
 Please include:
 - What step failed (camera / shutter / Send To / shortcut / Send)
@@ -19,9 +19,9 @@ Please include:
 - Whether it failed locally or on Kaggle
 - Browser/OS/Node version
 
-> 🔒 Never share `snapstate.json` or any session/cookie data.
+> ðŸ”’ Never share `snap-profile/` or any session/cookie data.
 
-## ✅ Before opening a PR
+## âœ… Before opening a PR
 
 ```bash
 npm test
@@ -30,5 +30,5 @@ npm run dry-run
 ```
 
 - Keep changes minimal and focused.
-- Do **not** commit secrets (`snapstate.json`), `node_modules/`, or `artifacts/`.
+- Do **not** commit secrets (`snap-profile/`), `node_modules/`, or `artifacts/`.
 - If selectors changed, explain what Snapchat UI changed and include a dry-run result.

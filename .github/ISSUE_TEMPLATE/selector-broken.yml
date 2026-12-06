@@ -1,4 +1,4 @@
-name: "🛠️ Selector / UI broken"
+﻿name: "ðŸ› ï¸ Selector / UI broken"
 description: "Report when Snapchat Web layout changes break the automation"
 title: "[Bug]: selector broken at <step>"
 labels: ["bug", "selectors"]
@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Please remove any private info before posting. **Never share `snapstate.json`.**
+        Thanks for reporting! Please remove any private info before posting. **Never share `snap-profile/`.**
 
   - type: dropdown
     id: step

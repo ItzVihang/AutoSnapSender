@@ -23,10 +23,10 @@ A lightweight Playwright bot that sends **one normal photo snap per day** to you
 ## ✨ What It Does
 
 - 🌐 Opens `web.snapchat.com` in a real Chromium browser (headful — headless is blocked)
-- 🔐 Uses a saved logged-in session (`snapstate.json`)
+- 🔐 Uses a saved persistent browser profile (`snap-profile/`) for reliable login
 - 📷 Opens the camera (virtual/fake camera — no webcam needed)
 - 📸 Takes a normal photo snap, selects your Shortcut (default: `🔥`), and hits Send
-- 🔄 Refreshes the saved session after each run
+- 🔄 Session stays fresh in the browser profile automatically
 - 🧪 `--dry-run` goes all the way to the Send screen but **does not** click Send
 
 ### ⚙️ How it works
@@ -37,12 +37,12 @@ Kaggle Schedule (daily)
         ▼
   Playwright + Chromium
         │
-        ├─ load saved session (snapstate.json)
+        ├─ load persistent browser profile (snap-profile/)
         ├─ open Snapchat Web camera
         ├─ capture photo (virtual camera)
         ├─ select shortcut 🔥
         ├─ send snap
-        └─ save refreshed session
+        └─ profile session persists automatically
 ```
 
 ---
@@ -85,15 +85,15 @@ npm install
 npx playwright install chromium
 ```
 
-### 1) 🔑 Log in once (creates `snapstate.json`)
+### 1) 🔑 Log in once (creates `snap-profile/`)
 
 ```bash
 npm run auth
 ```
 
-A Chromium window opens. Log in (complete 2FA if asked). When you can see your chats, go back to the terminal and press **Enter**. The script saves `snapstate.json` (includes IndexedDB session) and verifies it persists.
+A Chromium window opens. Log in (complete 2FA if asked). When you can see your chats, go back to the terminal and press **Enter**. The script saves a persistent browser profile in `snap-profile/` and verifies it persists.
 
-> 🔒 `snapstate.json` is a full account session — **keep it private, never commit it**.
+> 🔒 `snap-profile/` is a full browser session — **keep it private, never commit or share it**.
 
 ### 2) 🧪 Dry run (safe — does NOT send)
 
@@ -110,13 +110,13 @@ Saves a screenshot/JSON to `artifacts/`.
 npm run send
 ```
 
-**Expected:** `Send clicked.` then `done — session refreshed at snapstate.json`.
+**Expected:** `Send clicked.` then `done — session persisted in browser profile (snap-profile)`.
 
 ---
 
 ## ☁️ Kaggle (Daily Schedule)
 
-1. 📦 Zip the project contents (root must contain `package.json`, `scripts/`, `src/`, `streak.png`, `snapstate.json`).  
+1. 📦 Zip the project contents (root must contain `package.json`, `scripts/`, `src/`, `streak.png`, `snap-profile/`).  
    **Do not** include `node_modules`.
 2. 🔒 Upload as a **Private** Kaggle dataset (e.g. `snap-streak-keeper-data`).
 3. 📓 Open `kaggle/snap-streak-keeper.ipynb` on Kaggle.
@@ -127,11 +127,12 @@ npm run send
 SRC = pathlib.Path('/kaggle/input/datasets/<your-username>/snap-streak-keeper-data')
 ```
 
-6. ⚙️ Settings: **Internet = On** (Kaggle account must be phone-verified).
+6. ⚙️ Settings: **Internet = On** (Kaggle account must be phone-verified), **Accelerator = None**.
 7. ▶️ Run all manually once. Confirm logs show `Send clicked.` and `session persisted`.
-8. 🗓️ Schedule: **Daily**.
+8. 💾 **Save Version** (after fixing `SRC`).
+9. 🗓️ Schedule: **Daily**.
 
-The notebook installs deps + Playwright Chromium, runs under `xvfb-run` (virtual display), and copies the refreshed session back to `/kaggle/working`.
+The notebook installs deps + Playwright Chromium, runs under `xvfb-run` (virtual display), and carries the refreshed `snap-profile/` forward in `/kaggle/working`.
 
 ---
 
@@ -139,7 +140,7 @@ The notebook installs deps + Playwright Chromium, runs under `xvfb-run` (virtual
 
 | Variable | Default | Description |
 |---|---|---|
-| `STATE_PATH` | `snapstate.json` | Session file path |
+| `PROFILE_DIR` | `snap-profile` | Persistent browser profile folder (session) |
 | `SHORTCUT` | `🔥` | Shortcut emoji/name to select |
 | `RECIPIENTS` | *(empty)* | Comma-separated names (overrides shortcut) |
 | `HEADLESS` | *(unset)* | Set `1` to run headless (needs Xvfb/display; may be blocked) |
@@ -150,7 +151,7 @@ The notebook installs deps + Playwright Chromium, runs under `xvfb-run` (virtual
 
 ## 🩺 Troubleshooting
 
-- **Not logged in / session expired:** run `npm run auth` locally, then re-upload the new `snapstate.json` to the Kaggle dataset.
+- **Not logged in / session expired:** run `npm run auth` locally, then re-upload the updated `snap-profile/` folder to the Kaggle dataset.
 - **Selector failure / UI changed:** check `artifacts/fail-*.png` and `fail-*.json`, then update `src/selectors.mjs`.
 - **Kaggle path error:** run `print(os.listdir('/kaggle/input'))` / `rglob` to find the real dataset mount path.
 - **`SystemExit: 0` in Kaggle:** success (exit code 0). Harmless.
@@ -188,19 +189,19 @@ Snapchat UI changes can break selectors anytime — contributions are welcome!
 🔗 Project: https://github.com/ItzVihang/AutoSnapSender
 
 🔒 Rules:
-- NEVER read, print, commit, or share `snapstate.json` (it contains a secret Snapchat session).
+- NEVER read, print, commit, or share `snap-profile/` (it contains a secret Snapchat browser session).
 - Do NOT run `npm run send` unless I explicitly confirm.
 - Use PowerShell-safe commands on Windows (`;` not `&&`).
 
 ✅ Do this step by step:
 1. 🔎 Confirm Node.js 18+ is installed.
 2. 📦 Run `npm install` and `npx playwright install chromium`.
-3. 🔑 Explain session setup: I must run `npm run auth` myself, log into Snapchat in the opened browser, then press Enter to save `snapstate.json`.
-4. 🧪 After I confirm `snapstate.json` exists, run `npm run dry-run` (safe: does NOT click Send). Verify it reaches the Send screen.
+3. 🔑 Explain session setup: I must run `npm run auth` myself, log into Snapchat in the opened browser, then press Enter to save the `snap-profile/` browser profile.
+4. 🧪 After I confirm `snap-profile/` exists, run `npm run dry-run` (safe: does NOT click Send). Verify it reaches the Send screen.
 5. 🛠️ If dry-run fails, inspect `artifacts/fail-*.png|json` and propose a minimal selector fix in `src/selectors.mjs` (no secrets).
-6. ☁️ For Kaggle scheduling: show me how to zip/upload as a PRIVATE dataset, set `SRC` to my dataset mount path, and run manually once before scheduling.
+6. ☁️ For Kaggle scheduling: show me how to zip/upload the project + `snap-profile/` as a PRIVATE dataset, set `SRC` to my dataset mount path, and run manually once before scheduling.
 
-📌 Context: Playwright + Snapchat Web automation that sends 1 photo snap/day to shortcut 🔥 (configurable via `SHORTCUT` / `RECIPIENTS`). `npm run send` = real send.
+📌 Context: Playwright + Snapchat Web automation using a persistent browser profile. Sends 1 photo snap/day to shortcut 🔥 (configurable via `SHORTCUT` / `RECIPIENTS`). `npm run send` = real send.
 ```
 
 ---

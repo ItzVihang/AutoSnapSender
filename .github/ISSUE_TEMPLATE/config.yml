@@ -1,5 +1,5 @@
-blank_issues_enabled: true
+﻿blank_issues_enabled: true
 contact_links:
-  - name: 🔒 Security / Session Safety
+  - name: ðŸ”’ Security / Session Safety
     url: https://github.com/ItzVihang/AutoSnapSender#-quick-setup-local
-    about: Never share snapstate.json or session cookies. Check setup/safety notes first.
+    about: Never share snap-profile/ or session cookies. Check setup/safety notes first.

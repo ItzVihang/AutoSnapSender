@@ -1,4 +1,5 @@
 node_modules/
+snap-profile/
 snapstate.json
 artifacts/
 probe/
