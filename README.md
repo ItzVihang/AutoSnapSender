@@ -7,6 +7,11 @@
 [![Kaggle](https://img.shields.io/badge/Schedule-Kaggle-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
+> [!TIP]
+> ### 🤖 Vibe coder? Let an AI agent set it up for you
+> Don’t want to set this up manually? There’s a ready-to-use **copy-paste prompt** waiting at the end of this README.  
+> 👉 **[Jump to the AI Agent Setup Prompt](#-prompt-for-ai-coding-agents-vibe-coders)**
+
 🔗 **Project:** https://github.com/ItzVihang/AutoSnapSender
 
 A lightweight Playwright bot that sends **one normal photo snap per day** to your Snapchat **Shortcut** group (e.g. 🔥) via Snapchat Web — designed for free, unattended daily runs on Kaggle.
